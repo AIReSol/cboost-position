@@ -1,5 +1,6 @@
 uploads/
 tmp/
+misc/
 
 .env
 Dockerfile-copy

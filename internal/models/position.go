@@ -48,13 +48,13 @@ type Position struct {
 }
 
 type Document struct {
-	ID         string    `json:"id" gorm:"primaryKey"`
-	PositionID string    `json:"position_id" gorm:"not null"`
-	Name       string    `json:"name"`
-	Path       string    `json:"path" gorm:"not null"`
-	URL        string    `json:"url"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
+	ID          string    `json:"id" gorm:"primaryKey"`
+	PositionID  string    `json:"position_id" gorm:"not null"`
+	Description string    `json:"description"`
+	Path        string    `json:"path" gorm:"not null"`
+	URL         string    `json:"url"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 type PositionResponse struct {
@@ -73,12 +73,12 @@ type PositionResponse struct {
 }
 
 type DocumentResponse struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Path      string    `json:"path"`
-	URL       string    `json:"url"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID          string    `json:"id"`
+	Description string    `json:"description"`
+	Path        string    `json:"path"`
+	URL         string    `json:"url"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 // ToResponse converts Position to PositionResponse
@@ -86,12 +86,12 @@ func (p *Position) ToResponse() *PositionResponse {
 	documentResponses := make([]DocumentResponse, len(p.Documents))
 	for i, doc := range p.Documents {
 		documentResponses[i] = DocumentResponse{
-			ID:        doc.ID,
-			Name:      doc.Name,
-			Path:      doc.Path,
-			URL:       doc.URL,
-			CreatedAt: doc.CreatedAt,
-			UpdatedAt: doc.UpdatedAt,
+			ID:          doc.ID,
+			Description: doc.Description,
+			Path:        doc.Path,
+			URL:         doc.URL,
+			CreatedAt:   doc.CreatedAt,
+			UpdatedAt:   doc.UpdatedAt,
 		}
 	}
 

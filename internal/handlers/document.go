@@ -18,7 +18,7 @@ import (
 
 // UploadDocumentRequest represents the request for uploading a document
 type UploadDocumentRequest struct {
-	Name string `form:"name"`
+	Description string `form:"description"`
 }
 
 // Allowed file extensions and MIME types for security
@@ -28,6 +28,9 @@ var allowedExtensions = map[string]bool{
 	".docx": true,
 	".txt":  true,
 	".rtf":  true,
+	".png":  true,
+	".jpg":  true,
+	".jpeg": true,
 }
 
 var allowedMimeTypes = map[string]bool{
@@ -36,6 +39,8 @@ var allowedMimeTypes = map[string]bool{
 	"application/vnd.openxmlformats-officedocument.wordprocessingml.document": true,
 	"text/plain":      true,
 	"application/rtf": true,
+	"image/png":       true,
+	"image/jpeg":      true,
 }
 
 // UploadDocument handles POST /positions/:id/documents
@@ -46,12 +51,12 @@ var allowedMimeTypes = map[string]bool{
 // @Produce json
 // @Param id path string true "Position ID"
 // @Param document formData file true "Document file to upload"
-// @Param name formData string false "Custom name for the document"
+// @Param description formData string false "Description for the document"
 // @Success 201 {object} models.DocumentResponse "Document uploaded successfully"
 // @Failure 400 {object} map[string]interface{} "Invalid file, file too large, or unsupported file type"
 // @Failure 404 {object} map[string]interface{} "Position not found"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
-// @Router /api/v1/positions/{id}/documents [post]
+// @Router /positions/{id}/documents [post]
 func UploadDocument(c *gin.Context) {
 	positionID := c.Param("id")
 
@@ -144,20 +149,20 @@ func UploadDocument(c *gin.Context) {
 		logger.Errorf("Failed to bind request: %v", err)
 	}
 
-	documentName := req.Name
-	if documentName == "" {
-		documentName = file.Filename
+	documentDescription := req.Description
+	if documentDescription == "" {
+		documentDescription = file.Filename
 	}
 
 	// Create document record in database
 	document := models.Document{
-		ID:         documentID,
-		PositionID: positionID,
-		Name:       documentName,
-		Path:       filePath,
-		URL:        fmt.Sprintf("/uploads/positions/%s/%s", positionID, filename),
-		CreatedAt:  time.Now(),
-		UpdatedAt:  time.Now(),
+		ID:          documentID,
+		PositionID:  positionID,
+		Description: documentDescription,
+		Path:        filePath,
+		URL:         fmt.Sprintf("/uploads/positions/%s/%s", positionID, filename),
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
 	}
 
 	if err := db.Create(&document).Error; err != nil {
@@ -186,7 +191,7 @@ func UploadDocument(c *gin.Context) {
 // @Success 200 {object} map[string]interface{} "Document deleted successfully"
 // @Failure 404 {object} map[string]interface{} "Document not found"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
-// @Router /api/v1/positions/{id}/documents/{document_id} [delete]
+// @Router /positions/{id}/documents/{document_id} [delete]
 func DeleteDocument(c *gin.Context) {
 	positionID := c.Param("id")
 	documentID := c.Param("document_id")
@@ -237,7 +242,7 @@ func DeleteDocument(c *gin.Context) {
 // @Success 200 {object} map[string]interface{} "Documents retrieved successfully"
 // @Failure 404 {object} map[string]interface{} "Position not found"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
-// @Router /api/v1/positions/{id}/documents [get]
+// @Router /positions/{id}/documents [get]
 func GetDocuments(c *gin.Context) {
 	positionID := c.Param("id")
 
@@ -267,12 +272,12 @@ func GetDocuments(c *gin.Context) {
 	documentResponses := make([]models.DocumentResponse, len(documents))
 	for i, doc := range documents {
 		documentResponses[i] = models.DocumentResponse{
-			ID:        doc.ID,
-			Name:      doc.Name,
-			Path:      doc.Path,
-			URL:       doc.URL,
-			CreatedAt: doc.CreatedAt,
-			UpdatedAt: doc.UpdatedAt,
+			ID:          doc.ID,
+			Description: doc.Description,
+			Path:        doc.Path,
+			URL:         doc.URL,
+			CreatedAt:   doc.CreatedAt,
+			UpdatedAt:   doc.UpdatedAt,
 		}
 	}
 
@@ -294,7 +299,7 @@ func GetDocuments(c *gin.Context) {
 // @Success 200 {file} file "Document file"
 // @Failure 404 {object} map[string]interface{} "Document or file not found"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
-// @Router /api/v1/positions/{id}/documents/{document_id}/download [get]
+// @Router /positions/{id}/documents/{document_id}/download [get]
 func DownloadDocument(c *gin.Context) {
 	positionID := c.Param("id")
 	documentID := c.Param("document_id")
@@ -321,10 +326,17 @@ func DownloadDocument(c *gin.Context) {
 		return
 	}
 
+	// Extract original filename from path (remove UUID prefix)
+	filename := filepath.Base(document.Path)
+	// Remove UUID prefix (format: "uuid_originalfilename")
+	if underscoreIndex := strings.Index(filename, "_"); underscoreIndex != -1 && underscoreIndex < len(filename)-1 {
+		filename = filename[underscoreIndex+1:]
+	}
+
 	// Set headers for file download
 	c.Header("Content-Description", "File Transfer")
 	c.Header("Content-Transfer-Encoding", "binary")
-	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", document.Name))
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", filename))
 	c.Header("Content-Type", "application/octet-stream")
 
 	// Serve the file

@@ -23,19 +23,21 @@ func main() {
 
 	// Check if positions table is empty
 	var count int64
+	var n_positions = 20
 	db.Model(&models.Position{}).Count(&count)
-	if count > 0 {
+	if int(count) >= n_positions {
 		logger.Info("Data already exists, seeding skipped")
 		os.Exit(0)
 	}
 
 	// Create sample Position for development
 	gofakeit.Seed(0)
-	positions := make([]models.Position, 5)
+	n_new_positions := n_positions - int(count)
+	positions := make([]models.Position, n_new_positions)
 
 	statuses := models.GetValidStatuses()
 
-	for i := 0; i < 5; i++ {
+	for i := 0; i < n_new_positions; i++ {
 		// Randomly select a status
 		randomStatus := statuses[rand.Intn(len(statuses))]
 

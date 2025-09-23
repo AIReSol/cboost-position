@@ -47,7 +47,7 @@ type UpdatePositionRequest struct {
 // @Success 201 {object} models.PositionResponse "Position created successfully"
 // @Failure 400 {object} map[string]interface{} "Invalid request body or status"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
-// @Router /api/v1/positions [post]
+// @Router /positions [post]
 func CreatePosition(c *gin.Context) {
 	var req CreatePositionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -105,7 +105,7 @@ func CreatePosition(c *gin.Context) {
 // @Failure 400 {object} map[string]interface{} "Position ID is required"
 // @Failure 404 {object} map[string]interface{} "Position not found"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
-// @Router /api/v1/positions/{id} [get]
+// @Router /positions/{id} [get]
 func GetPosition(c *gin.Context) {
 	id := c.Param("id")
 	if id == "" {
@@ -242,7 +242,7 @@ func GetPositions(c *gin.Context) {
 // @Failure 400 {object} map[string]interface{} "Invalid request body, ID, or status"
 // @Failure 404 {object} map[string]interface{} "Position not found"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
-// @Router /api/v1/positions/{id} [put]
+// @Router /positions/{id} [put]
 func UpdatePosition(c *gin.Context) {
 	id := c.Param("id")
 	if id == "" {

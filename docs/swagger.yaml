@@ -129,38 +129,6 @@ paths:
       summary: Get service information
       tags:
       - general
-  /api/v1/positions:
-    post:
-      consumes:
-      - application/json
-      description: Create a new job position with the provided details
-      parameters:
-      - description: Position data
-        in: body
-        name: position
-        required: true
-        schema:
-          $ref: '#/definitions/handlers.CreatePositionRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Position created successfully
-          schema:
-            $ref: '#/definitions/models.PositionResponse'
-        "400":
-          description: Invalid request body or status
-          schema:
-            additionalProperties: true
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties: true
-            type: object
-      summary: Create a new position
-      tags:
-      - positions
   /api/v1/positions/{id}:
     delete:
       consumes:
@@ -198,6 +166,100 @@ paths:
       summary: Delete a position
       tags:
       - positions
+  /health:
+    get:
+      consumes:
+      - application/json
+      description: Returns the health status of the service
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Response'
+      summary: Health check
+      tags:
+      - health
+  /positions:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve a paginated list of positions with optional filtering
+      parameters:
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Items per page (default: 10, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Filter by company name (partial match)
+        in: query
+        name: company
+        type: string
+      - description: Filter by location (partial match)
+        in: query
+        name: location
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Positions retrieved successfully
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Invalid status filter
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get all positions
+      tags:
+      - positions
+    post:
+      consumes:
+      - application/json
+      description: Create a new job position with the provided details
+      parameters:
+      - description: Position data
+        in: body
+        name: position
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.CreatePositionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Position created successfully
+          schema:
+            $ref: '#/definitions/models.PositionResponse'
+        "400":
+          description: Invalid request body or status
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Create a new position
+      tags:
+      - positions
+  /positions/{id}:
     get:
       consumes:
       - application/json
@@ -275,7 +337,7 @@ paths:
       summary: Update a position
       tags:
       - positions
-  /api/v1/positions/{id}/documents:
+  /positions/{id}/documents:
     get:
       consumes:
       - application/json
@@ -323,9 +385,9 @@ paths:
         name: document
         required: true
         type: file
-      - description: Custom name for the document
+      - description: Description for the document
         in: formData
-        name: name
+        name: description
         type: string
       produces:
       - application/json
@@ -352,7 +414,7 @@ paths:
       summary: Upload a document for a position
       tags:
       - documents
-  /api/v1/positions/{id}/documents/{document_id}:
+  /positions/{id}/documents/{document_id}:
     delete:
       consumes:
       - application/json
@@ -390,7 +452,7 @@ paths:
       summary: Delete a document
       tags:
       - documents
-  /api/v1/positions/{id}/documents/{document_id}/download:
+  /positions/{id}/documents/{document_id}/download:
     get:
       consumes:
       - application/json
@@ -426,68 +488,6 @@ paths:
       summary: Download a document
       tags:
       - documents
-  /health:
-    get:
-      consumes:
-      - application/json
-      description: Returns the health status of the service
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/models.Response'
-      summary: Health check
-      tags:
-      - health
-  /positions:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve a paginated list of positions with optional filtering
-      parameters:
-      - description: 'Page number (default: 1)'
-        in: query
-        name: page
-        type: integer
-      - description: 'Items per page (default: 10, max: 100)'
-        in: query
-        name: limit
-        type: integer
-      - description: Filter by status
-        in: query
-        name: status
-        type: string
-      - description: Filter by company name (partial match)
-        in: query
-        name: company
-        type: string
-      - description: Filter by location (partial match)
-        in: query
-        name: location
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Positions retrieved successfully
-          schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: Invalid status filter
-          schema:
-            additionalProperties: true
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties: true
-            type: object
-      summary: Get all positions
-      tags:
-      - positions
 schemes:
 - http
 swagger: "2.0"

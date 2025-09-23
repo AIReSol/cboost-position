@@ -1,6 +1,6 @@
 # Makefile for Job Application Management API
 
-.PHONY: help build run test clean install-deps migrate-up migrate-down migrate-create
+.PHONY: help build run test clean install-deps migrate-up migrate-down migrate-create docs
 
 # Default target
 help:
@@ -28,7 +28,7 @@ run:
 	docker run -p 8080:8080 position-api
 
 # Generate Swagger documentation
-doc:
+docs:
 	swag init -g cmd/server/main.go -o ./docs
 
 # Development mode with hot reload (requires air)
