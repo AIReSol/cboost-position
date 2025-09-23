@@ -38,7 +38,7 @@ type Position struct {
 	Location     string         `json:"location"`
 	Company      string         `json:"company"`
 	URL          string         `json:"url"`
-	Status       PositionStatus `json:"status" gorm:"type:varchar(20);default:'draft'"`
+	Status       PositionStatus `json:"status" gorm:"type:varchar(20);default:'open'"`
 	ContactName  string         `json:"contact_name"`
 	ContactPhone string         `json:"contact_phone"`
 	ContactEmail string         `json:"contact_email"`

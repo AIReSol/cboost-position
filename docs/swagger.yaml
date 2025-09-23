@@ -130,52 +130,6 @@ paths:
       tags:
       - general
   /api/v1/positions:
-    get:
-      consumes:
-      - application/json
-      description: Retrieve a paginated list of positions with optional filtering
-      parameters:
-      - description: 'Page number (default: 1)'
-        in: query
-        name: page
-        type: integer
-      - description: 'Items per page (default: 10, max: 100)'
-        in: query
-        name: limit
-        type: integer
-      - description: Filter by status
-        in: query
-        name: status
-        type: string
-      - description: Filter by company name (partial match)
-        in: query
-        name: company
-        type: string
-      - description: Filter by location (partial match)
-        in: query
-        name: location
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Positions retrieved successfully
-          schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: Invalid status filter
-          schema:
-            additionalProperties: true
-            type: object
-        "500":
-          description: Internal server error
-          schema:
-            additionalProperties: true
-            type: object
-      summary: Get all positions
-      tags:
-      - positions
     post:
       consumes:
       - application/json
@@ -487,21 +441,53 @@ paths:
       summary: Health check
       tags:
       - health
-  /hello:
+  /positions:
     get:
       consumes:
       - application/json
-      description: Returns a welcome message for the API
+      description: Retrieve a paginated list of positions with optional filtering
+      parameters:
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Items per page (default: 10, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Filter by company name (partial match)
+        in: query
+        name: company
+        type: string
+      - description: Filter by location (partial match)
+        in: query
+        name: location
+        type: string
       produces:
       - application/json
       responses:
         "200":
-          description: OK
+          description: Positions retrieved successfully
           schema:
-            $ref: '#/definitions/models.Response'
-      summary: Get hello message
+            additionalProperties: true
+            type: object
+        "400":
+          description: Invalid status filter
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get all positions
       tags:
-      - general
+      - positions
 schemes:
 - http
 swagger: "2.0"

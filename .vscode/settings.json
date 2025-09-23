@@ -1,6 +1,8 @@
 {
     "python.languageServer": "None",
     "cSpell.words": [
+        "brianvoe",
+        "seeddb",
         "stretchr"
     ]
 }

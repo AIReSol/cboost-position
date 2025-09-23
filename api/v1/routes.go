@@ -26,14 +26,15 @@ func SetupRoutes(r *gin.Engine) {
 	// API v1 routes
 	v1 := r.Group("/api/v1")
 	{
-		v1.GET("/hello", generalHandler.HelloWorld)
+		// general and health routes
+		v1.GET("/", generalHandler.ServiceInfo)
 		v1.GET("/health", healthHandler.HealthCheck)
 
 		// Position routes
 		positions := v1.Group("/positions")
 		{
-			positions.POST("/", handlers.CreatePosition)
 			positions.GET("/", handlers.GetPositions)
+			positions.POST("/", handlers.CreatePosition)
 			positions.GET("/:id", handlers.GetPosition)
 			positions.PUT("/:id", handlers.UpdatePosition)
 			positions.DELETE("/:id", handlers.DeletePosition)

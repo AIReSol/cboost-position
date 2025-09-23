@@ -116,7 +116,7 @@ func GetPosition(c *gin.Context) {
 
 	db := database.GetDB()
 	var position models.Position
-	
+
 	// Preload documents to include them in the response
 	if err := db.Preload("Documents").First(&position, "id = ?", id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -147,12 +147,12 @@ func GetPosition(c *gin.Context) {
 // @Success 200 {object} map[string]interface{} "Positions retrieved successfully"
 // @Failure 400 {object} map[string]interface{} "Invalid status filter"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
-// @Router /api/v1/positions [get]
+// @Router /positions [get]
 func GetPositions(c *gin.Context) {
 	// Parse pagination parameters
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
-	
+
 	// Validate pagination parameters
 	if page < 1 {
 		page = 1

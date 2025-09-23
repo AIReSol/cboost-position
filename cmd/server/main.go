@@ -20,6 +20,7 @@ import (
 
 	v1 "github.com/ai-resol/cboost-position/api/v1"
 	_ "github.com/ai-resol/cboost-position/docs"
+	"github.com/ai-resol/cboost-position/internal/database"
 	"github.com/ai-resol/cboost-position/internal/logger"
 	"github.com/ai-resol/cboost-position/internal/metrics"
 	"github.com/gin-gonic/gin"
@@ -34,6 +35,9 @@ func main() {
 
 	// initialize logger
 	logger.Init()
+
+	// initialize database connection
+	database.Connect()
 
 	// initialize metrics
 	metrics.Init()

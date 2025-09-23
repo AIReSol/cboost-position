@@ -15,22 +15,6 @@ func NewGeneralHandler() *GeneralHandler {
 	return &GeneralHandler{}
 }
 
-// HelloWorld handles GET /hello endpoint
-// @Summary Get hello message
-// @Description Returns a welcome message for the API
-// @Tags general
-// @Accept json
-// @Produce json
-// @Success 200 {object} models.Response
-// @Router /hello [get]
-func (g *GeneralHandler) HelloWorld(c *gin.Context) {
-	response := models.Response{
-		Message: "Hello, World! Welcome to the Job Application Management API",
-		Status:  "success",
-	}
-	c.JSON(http.StatusOK, response)
-}
-
 // ServiceInfo handles GET / endpoint
 // @Summary Get service information
 // @Description Returns basic service information
@@ -42,7 +26,7 @@ func (g *GeneralHandler) HelloWorld(c *gin.Context) {
 func (g *GeneralHandler) ServiceInfo(c *gin.Context) {
 	response := models.ServiceInfo{
 		Service: "Job Application Management API",
-		Version: "1.0.0",
+		Version: "0.0.1",
 		Status:  "running",
 	}
 	c.JSON(http.StatusOK, response)
