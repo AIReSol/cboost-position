@@ -31,12 +31,9 @@ run:
 docs:
 	swag init -g cmd/server/main.go -o ./docs
 
-# Development mode with hot reload (requires air)
-dev:
-	air
-
+# database
 db-up:
-	docker compose up position-db
+	docker compose up position-db -d
 
 db-down:
 	docker compose down position-db
@@ -46,6 +43,10 @@ db-shell:
 
 db-seed:
 	go run cmd/seeddb/main.go
+
+# Development mode with hot reload (requires air)
+up: db-up docs
+	air
 
 # Database migration commands
 migrate-up:
