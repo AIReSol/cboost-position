@@ -42,7 +42,10 @@ type Position struct {
 	ContactName  string         `json:"contact_name"`
 	ContactPhone string         `json:"contact_phone"`
 	ContactEmail string         `json:"contact_email"`
+	Description  string         `json:"description"`
+	Notes        string         `json:"notes"`
 	Documents    []Document     `json:"documents" gorm:"foreignKey:PositionID"`
+	ClosingDate  time.Time      `json:"closing_date"`
 	CreatedAt    time.Time      `json:"created_at"`
 	UpdatedAt    time.Time      `json:"updated_at"`
 }
@@ -57,20 +60,32 @@ type Document struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
-type PositionResponse struct {
-	ID           string             `json:"id"`
-	Title        string             `json:"title"`
-	Location     string             `json:"location"`
-	Company      string             `json:"company"`
+// PositionBasicResponse represents essential position information for listing operations
+type PositionBasicResponse struct {
+	ID          string    `json:"id"`
+	Title       string    `json:"title"`
+	Location    string    `json:"location"`
+	Company     string    `json:"company"`
+	Status      string    `json:"status"`
+	ClosingDate time.Time `json:"closing_date"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// PositionDetailedResponse extends PositionBasicResponse with additional detailed information
+type PositionDetailedResponse struct {
+	PositionBasicResponse
 	URL          string             `json:"url"`
-	Status       string             `json:"status"`
 	ContactName  string             `json:"contact_name"`
 	ContactPhone string             `json:"contact_phone"`
 	ContactEmail string             `json:"contact_email"`
+	Description  string             `json:"description"`
 	Documents    []DocumentResponse `json:"documents"`
-	CreatedAt    time.Time          `json:"created_at"`
-	UpdatedAt    time.Time          `json:"updated_at"`
+	Notes        string             `json:"notes"`
 }
+
+// PositionResponse is an alias for backward compatibility
+// type PositionResponse = PositionDetailedResponse
 
 type DocumentResponse struct {
 	ID          string    `json:"id"`
@@ -81,8 +96,22 @@ type DocumentResponse struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
-// ToResponse converts Position to PositionResponse
-func (p *Position) ToResponse() *PositionResponse {
+// ToBasicResponse converts Position to PositionBasicResponse for listing operations
+func (p *Position) ToBasicResponse() *PositionBasicResponse {
+	return &PositionBasicResponse{
+		ID:          p.ID,
+		Title:       p.Title,
+		Location:    p.Location,
+		Company:     p.Company,
+		Status:      string(p.Status),
+		ClosingDate: p.ClosingDate,
+		CreatedAt:   p.CreatedAt,
+		UpdatedAt:   p.UpdatedAt,
+	}
+}
+
+// ToDetailedResponse converts Position to PositionDetailedResponse with all related data
+func (p *Position) ToDetailedResponse() *PositionDetailedResponse {
 	documentResponses := make([]DocumentResponse, len(p.Documents))
 	for i, doc := range p.Documents {
 		documentResponses[i] = DocumentResponse{
@@ -95,18 +124,22 @@ func (p *Position) ToResponse() *PositionResponse {
 		}
 	}
 
-	return &PositionResponse{
-		ID:           p.ID,
-		Title:        p.Title,
-		Location:     p.Location,
-		Company:      p.Company,
+	return &PositionDetailedResponse{
+		PositionBasicResponse: PositionBasicResponse{
+			ID:          p.ID,
+			Title:       p.Title,
+			Location:    p.Location,
+			Company:     p.Company,
+			Status:      string(p.Status),
+			ClosingDate: p.ClosingDate,
+			CreatedAt:   p.CreatedAt,
+			UpdatedAt:   p.UpdatedAt,
+		},
 		URL:          p.URL,
-		Status:       string(p.Status),
 		ContactName:  p.ContactName,
 		ContactPhone: p.ContactPhone,
 		ContactEmail: p.ContactEmail,
+		Description:  p.Description,
 		Documents:    documentResponses,
-		CreatedAt:    p.CreatedAt,
-		UpdatedAt:    p.UpdatedAt,
 	}
 }

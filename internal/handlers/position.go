@@ -1,56 +1,87 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ai-resol/cboost-position/internal/database"
 	"github.com/ai-resol/cboost-position/internal/logger"
 	"github.com/ai-resol/cboost-position/internal/models"
+	"github.com/ai-resol/cboost-position/internal/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
+// getStringOrDefault returns the string value if pointer is not nil, otherwise returns default value
+func getStringOrDefault(strPtr *string, defaultValue string) string {
+	if strPtr != nil {
+		return *strPtr
+	}
+	return defaultValue
+}
+
 // CreatePositionRequest represents the request body for creating a position
 type CreatePositionRequest struct {
-	Title        string `json:"title" binding:"required"`
-	Location     string `json:"location"`
-	Company      string `json:"company"`
-	URL          string `json:"url"`
-	Status       string `json:"status"`
-	ContactName  string `json:"contact_name"`
-	ContactPhone string `json:"contact_phone"`
-	ContactEmail string `json:"contact_email"`
+	Title        string  `form:"title" binding:"required"`
+	Location     string  `form:"location"`
+	Company      string  `form:"company"`
+	URL          string  `form:"url"`
+	Status       string  `form:"status"`
+	ContactName  string  `form:"contact_name"`
+	ContactPhone string  `form:"contact_phone"`
+	ContactEmail string  `form:"contact_email"`
+	Description  *string `form:"description"`
+	Notes        *string `form:"notes"`
+	ClosingDate  string  `form:"closing_date"`
 }
 
 // UpdatePositionRequest represents the request body for updating a position
 type UpdatePositionRequest struct {
-	Title        *string `json:"title"`
-	Location     *string `json:"location"`
-	Company      *string `json:"company"`
-	URL          *string `json:"url"`
-	Status       *string `json:"status"`
-	ContactName  *string `json:"contact_name"`
-	ContactPhone *string `json:"contact_phone"`
-	ContactEmail *string `json:"contact_email"`
+	Title        *string `form:"title"`
+	Location     *string `form:"location"`
+	Company      *string `form:"company"`
+	URL          *string `form:"url"`
+	Status       *string `form:"status"`
+	ContactName  *string `form:"contact_name"`
+	ContactPhone *string `form:"contact_phone"`
+	ContactEmail *string `form:"contact_email"`
+	Description  *string `form:"description"`
+	Notes        *string `form:"notes"`
+	ClosingDate  *string `json:"closing_date"`
 }
 
 // CreatePosition creates a new position
 // @Summary Create a new position
-// @Description Create a new job position with the provided details
+// @Description Create a new job position with the provided details and optional document uploads
 // @Tags positions
-// @Accept json
+// @Accept json,multipart/form-data
 // @Produce json
-// @Param position body CreatePositionRequest true "Position data"
+// @Param title formData string true "Position title"
+// @Param location formData string false "Position location"
+// @Param company formData string false "Company name"
+// @Param url formData string false "Position URL"
+// @Param status formData string false "Position status"
+// @Param contact_name formData string false "Contact name"
+// @Param contact_phone formData string false "Contact phone"
+// @Param contact_email formData string false "Contact email"
+// @Param description formData string false "Position description"
+// @Param closing_date formData string false "Closing date (YYYY-MM-DD)"
+// @Param documents formData file false "Document files to upload (multiple files supported)"
+// @Param document_descriptions formData string false "Descriptions for uploaded documents (multiple values supported, one per document)"
+// @Param body body CreatePositionRequest false "Position data (for JSON requests)"
 // @Success 201 {object} models.PositionResponse "Position created successfully"
 // @Failure 400 {object} map[string]interface{} "Invalid request body or status"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
 // @Router /positions [post]
 func CreatePosition(c *gin.Context) {
 	var req CreatePositionRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.ShouldBind(&req); err != nil {
 		logger.Errorf("Invalid request body: %v", err)
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body", "details": err.Error()})
 		return
@@ -79,9 +110,14 @@ func CreatePosition(c *gin.Context) {
 		ContactName:  req.ContactName,
 		ContactPhone: req.ContactPhone,
 		ContactEmail: req.ContactEmail,
+		Description:  getStringOrDefault(req.Description, ""),
+		Notes:        getStringOrDefault(req.Notes, ""),
+		ClosingDate:  utils.ParseDate(req.ClosingDate),
 		CreatedAt:    time.Now(),
 		UpdatedAt:    time.Now(),
 	}
+
+	logger.Infof("Closing date: %v", req.ClosingDate)
 
 	db := database.GetDB()
 	if err := db.Create(&position).Error; err != nil {
@@ -90,8 +126,90 @@ func CreatePosition(c *gin.Context) {
 		return
 	}
 
+	// Handle document uploads if any
+	form, err := c.MultipartForm()
+	if err == nil && form != nil {
+		files := form.File["documents"]
+		descriptions := form.Value["document_descriptions"]
+
+		if len(files) > 0 {
+			// Create upload directory
+			uploadDir := fmt.Sprintf("uploads/positions/%s", position.ID)
+			if err := os.MkdirAll(uploadDir, 0755); err != nil {
+				logger.Errorf("Failed to create upload directory: %v", err)
+				// Don't fail the position creation, just log the error
+			} else {
+				// Process each uploaded file
+				for i, file := range files {
+					// Validate file size (10MB limit)
+					const maxFileSize = 10 << 20 // 10MB
+					if file.Size > maxFileSize {
+						logger.Warnf("File too large: %s (%d bytes)", file.Filename, file.Size)
+						continue
+					}
+
+					// Validate file extension
+					ext := strings.ToLower(filepath.Ext(file.Filename))
+					allowedExtensions := map[string]bool{
+						".pdf":  true,
+						".doc":  true,
+						".docx": true,
+						".txt":  true,
+						".rtf":  true,
+						".png":  true,
+						".jpg":  true,
+						".jpeg": true,
+					}
+					if !allowedExtensions[ext] {
+						logger.Warnf("Invalid file extension: %s for file %s", ext, file.Filename)
+						continue
+					}
+
+					// Generate unique filename
+					documentID := uuid.New().String()
+					filename := fmt.Sprintf("%s_%s", documentID, file.Filename)
+					filePath := filepath.Join(uploadDir, filename)
+
+					// Save file to disk
+					if err := c.SaveUploadedFile(file, filePath); err != nil {
+						logger.Errorf("Failed to save file %s: %v", file.Filename, err)
+						continue
+					}
+
+					// Get description for this document
+					var description string
+					if i < len(descriptions) && descriptions[i] != "" {
+						description = descriptions[i]
+					} else {
+						description = file.Filename // fallback to filename if no description provided
+					}
+
+					// Create document record in database
+					document := models.Document{
+						ID:          documentID,
+						PositionID:  position.ID,
+						Description: description,
+						Path:        filePath,
+						URL:         fmt.Sprintf("/uploads/positions/%s/%s", position.ID, filename),
+						CreatedAt:   time.Now(),
+						UpdatedAt:   time.Now(),
+					}
+
+					if err := db.Create(&document).Error; err != nil {
+						// If database save fails, clean up the uploaded file
+						os.Remove(filePath)
+						logger.Errorf("Failed to save document to database: %v", err)
+						continue
+					}
+
+					logger.Infof("Document uploaded successfully: %s (%s) for position %s", documentID, description, position.ID)
+				}
+			}
+		}
+	}
+
 	logger.Infof("Position created successfully: %s", position.ID)
-	c.JSON(http.StatusCreated, position.ToResponse())
+	c.JSON(http.StatusCreated, position.ToDetailedResponse())
 }
 
 // GetPosition retrieves a single position by ID
@@ -130,7 +248,7 @@ func GetPosition(c *gin.Context) {
 	}
 
 	logger.Infof("Position retrieved successfully: %s", position.ID)
-	c.JSON(http.StatusOK, position.ToResponse())
+	c.JSON(http.StatusOK, position.ToDetailedResponse())
 }
 
 // GetPositions retrieves a list of positions with pagination
@@ -140,7 +258,7 @@ func GetPosition(c *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param page query int false "Page number (default: 1)"
-// @Param limit query int false "Items per page (default: 10, max: 100)"
+// @Param limit query int false "Items per page (default: 20, max: 100)"
 // @Param status query string false "Filter by status"
 // @Param company query string false "Filter by company name (partial match)"
 // @Param location query string false "Filter by location (partial match)"
@@ -151,14 +269,14 @@ func GetPosition(c *gin.Context) {
 func GetPositions(c *gin.Context) {
 	// Parse pagination parameters
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
 
 	// Validate pagination parameters
 	if page < 1 {
 		page = 1
 	}
 	if limit < 1 || limit > 100 {
-		limit = 10
+		limit = 20
 	}
 
 	offset := (page - 1) * limit
@@ -196,17 +314,19 @@ func GetPositions(c *gin.Context) {
 	}
 
 	// Get positions with pagination
-	var positions []models.Position
-	if err := query.Offset(offset).Limit(limit).Order("created_at DESC").Find(&positions).Error; err != nil {
+	var positions []models.Position // need the table
+	queryFields := utils.GetModelFields(&models.PositionBasicResponse{})
+	selectString := strings.Join(queryFields, ", ")
+	if err := query.Select(selectString).Offset(offset).Limit(limit).Order("created_at DESC").Find(&positions).Error; err != nil {
 		logger.Errorf("Failed to retrieve positions: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve positions"})
 		return
 	}
 
 	// Convert to response format
-	positionResponses := make([]*models.PositionResponse, len(positions))
+	positionResponses := make([]*models.PositionBasicResponse, len(positions))
 	for i, position := range positions {
-		positionResponses[i] = position.ToResponse()
+		positionResponses[i] = position.ToBasicResponse()
 	}
 
 	// Calculate pagination metadata
@@ -238,13 +358,14 @@ func GetPositions(c *gin.Context) {
 // @Produce json
 // @Param id path string true "Position ID"
 // @Param position body UpdatePositionRequest true "Position update data"
-// @Success 200 {object} models.PositionResponse "Position updated successfully"
+// @Success 200 {object} models.PositionDetailedResponse "Position updated successfully"
 // @Failure 400 {object} map[string]interface{} "Invalid request body, ID, or status"
 // @Failure 404 {object} map[string]interface{} "Position not found"
 // @Failure 500 {object} map[string]interface{} "Internal server error"
 // @Router /positions/{id} [put]
 func UpdatePosition(c *gin.Context) {
 	id := c.Param("id")
+
 	if id == "" {
 		logger.Error("Position ID is required")
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Position ID is required"})
@@ -252,7 +373,7 @@ func UpdatePosition(c *gin.Context) {
 	}
 
 	var req UpdatePositionRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.ShouldBind(&req); err != nil {
 		logger.Errorf("Invalid request body: %v", err)
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body", "details": err.Error()})
 		return
@@ -300,13 +421,26 @@ func UpdatePosition(c *gin.Context) {
 	if req.ContactName != nil {
 		updates["contact_name"] = *req.ContactName
 	}
+
 	if req.ContactPhone != nil {
 		updates["contact_phone"] = *req.ContactPhone
 	}
 	if req.ContactEmail != nil {
 		updates["contact_email"] = *req.ContactEmail
 	}
+	if req.Description != nil {
+		updates["description"] = *req.Description
+	}
+
+	if req.Notes != nil {
+		updates["notes"] = *req.Notes
+	}
+	if req.ClosingDate != nil {
+		updates["closing_date"] = *req.ClosingDate
+	}
 	updates["updated_at"] = time.Now()
+
+	logger.Debugf("Updating position %s with data: %v", position.ID, updates)
 
 	// Perform update
 	if err := db.Model(&position).Updates(updates).Error; err != nil {
@@ -323,7 +457,7 @@ func UpdatePosition(c *gin.Context) {
 	}
 
 	logger.Infof("Position updated successfully: %s", position.ID)
-	c.JSON(http.StatusOK, position.ToResponse())
+	c.JSON(http.StatusOK, position.ToDetailedResponse())
 }
 
 // DeletePosition deletes a position by ID

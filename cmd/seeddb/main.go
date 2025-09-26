@@ -23,7 +23,7 @@ func main() {
 
 	// Check if positions table is empty
 	var count int64
-	var n_positions = 20
+	var n_positions = 100
 	db.Model(&models.Position{}).Count(&count)
 	if int(count) >= n_positions {
 		logger.Info("Data already exists, seeding skipped")

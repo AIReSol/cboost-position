@@ -48,6 +48,9 @@ db-seed:
 up: db-up docs
 	air
 
+down:
+	docker compose down position-db
+
 # Database migration commands
 migrate-up:
 	go run cmd/migrate/main.go -direction=up

@@ -146,7 +146,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
-                        "description": "Items per page (default: 10, max: 100)",
+                        "description": "Items per page (default: 20, max: 100)",
                         "name": "limit",
                         "in": "query"
                     },
@@ -194,9 +194,10 @@ const docTemplate = `{
                 }
             },
             "post": {
-                "description": "Create a new job position with the provided details",
+                "description": "Create a new job position with the provided details and optional document uploads",
                 "consumes": [
-                    "application/json"
+                    "application/json",
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -207,10 +208,82 @@ const docTemplate = `{
                 "summary": "Create a new position",
                 "parameters": [
                     {
-                        "description": "Position data",
-                        "name": "position",
+                        "type": "string",
+                        "description": "Position title",
+                        "name": "title",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Position location",
+                        "name": "location",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Company name",
+                        "name": "company",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Position URL",
+                        "name": "url",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Position status",
+                        "name": "status",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Contact name",
+                        "name": "contact_name",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Contact phone",
+                        "name": "contact_phone",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Contact email",
+                        "name": "contact_email",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Position description",
+                        "name": "description",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Closing date (YYYY-MM-DD)",
+                        "name": "closing_date",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Document files to upload (multiple files supported)",
+                        "name": "documents",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Descriptions for uploaded documents (multiple values supported, one per document)",
+                        "name": "document_descriptions",
+                        "in": "formData"
+                    },
+                    {
+                        "description": "Position data (for JSON requests)",
+                        "name": "body",
                         "in": "body",
-                        "required": true,
                         "schema": {
                             "$ref": "#/definitions/handlers.CreatePositionRequest"
                         }
@@ -579,6 +652,9 @@ const docTemplate = `{
                 "title"
             ],
             "properties": {
+                "closing_date": {
+                    "type": "string"
+                },
                 "company": {
                     "type": "string"
                 },
@@ -589,6 +665,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "contact_phone": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "location": {
@@ -608,6 +687,9 @@ const docTemplate = `{
         "handlers.UpdatePositionRequest": {
             "type": "object",
             "properties": {
+                "closing_date": {
+                    "type": "string"
+                },
                 "company": {
                     "type": "string"
                 },
@@ -618,6 +700,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "contact_phone": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "location": {
@@ -660,6 +745,9 @@ const docTemplate = `{
         "models.PositionResponse": {
             "type": "object",
             "properties": {
+                "closing_date": {
+                    "type": "string"
+                },
                 "company": {
                     "type": "string"
                 },
@@ -673,6 +761,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "created_at": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "documents": {
